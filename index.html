@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F3E6D6">
+<link rel="icon" href="data:,">
+<title>Foto fantasma (protótipo BrowPro)</title>
+<style>
+@font-face { font-family: 'Nunito'; src: url('fontes/nunito-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('fontes/nunito-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('fontes/nunito-latin-800-normal.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('fontes/cormorant-garamond-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+
+/* Paleta "Estúdio Rychelma" (valores de D:\BROWPRO\wt-rolagem-clientes\src\estilos\paleta-estudio.css) */
+:root {
+  --cafe: #3E2A22; --cafe-2: #5A3A2E; --creme: #F3E6D6; --porcelana: #FBF5EC;
+  --terra: #C8714E; --terra-texto: #9A4A2E; --dourado: #D8B46A; --dourado-claro: #E9CD94;
+  --texto: #3E2A22; --texto2: #6B4A3C; --borda: #DCC6AE; --argila: #E8D5BE;
+  --erro: #8A2A1C;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--cafe); font-family: 'Nunito', system-ui, sans-serif; color: var(--texto); -webkit-tap-highlight-color: transparent; }
+body { overflow: hidden; }
+button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; border-radius: 16px; min-height: 48px; min-width: 48px; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--dourado); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app { position: fixed; inset: 0; max-width: 560px; margin: 0 auto; background: var(--creme); overflow: hidden; }
+.tela { position: absolute; inset: 0; display: none; flex-direction: column; }
+.tela.ativa { display: flex; }
+
+/* ---------- Início ---------- */
+#t-inicio { padding: 22px 20px 24px; gap: 16px; }
+#t-inicio h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 38px; line-height: 1; margin: 0; color: var(--cafe); }
+.sub { margin: 0; font-size: 17px; color: var(--texto2); line-height: 1.4; }
+.cartao { background: var(--porcelana); border: 1px solid var(--borda); border-radius: 22px; padding: 16px; display: flex; gap: 16px; align-items: center; }
+.cartao p { margin: 0; font-size: 17px; line-height: 1.4; font-weight: 700; }
+.cartao small { display: block; margin-top: 4px; font-size: 15px; color: var(--texto2); font-weight: 400; }
+.miniatura { width: 96px; height: 96px; flex: 0 0 96px; border-radius: 50%; object-fit: cover; -webkit-mask-image: radial-gradient(circle, #000 62%, transparent 100%); mask-image: radial-gradient(circle, #000 62%, transparent 100%); }
+.pilha { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+.b { min-height: 56px; padding: 0 18px; border-radius: 18px; font-weight: 800; font-size: 18px; width: 100%; }
+.b-pri { background: linear-gradient(120deg, #D8B46A 0%, #E9CD94 55%, #D8B46A 100%); color: var(--cafe); border: 1px solid #B8914C; min-height: 64px; font-size: 20px; }
+.b-sec { background: var(--porcelana); color: var(--cafe); border: 2px solid var(--borda); }
+.b-perigo { background: transparent; color: var(--erro); font-size: 16px; min-height: 48px; }
+.nota { margin: 0; font-size: 15px; color: var(--texto2); text-align: center; line-height: 1.4; }
+.selo { display: inline-block; font-size: 14px; font-weight: 800; background: var(--argila); color: var(--cafe); padding: 4px 10px; border-radius: 999px; }
+
+/* ---------- Câmera ---------- */
+#t-camera { background: #000; color: #fff; }
+#camera { position: absolute; inset: 0; overflow: hidden; }
+#video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+#video.espelho { transform: scaleX(-1); }
+#ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#janela { position: absolute; border-radius: 22px; border: 1.5px solid rgba(233,205,148,.75); box-shadow: 0 0 0 999px rgba(30,18,12,.5); pointer-events: none; }
+.topo-cam { position: absolute; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: linear-gradient(rgba(30,18,12,.75), rgba(30,18,12,0)); }
+.topo-cam .voltar { background: rgba(251,245,236,.18); color: #fff; padding: 0 14px; font-size: 17px; font-weight: 800; }
+.chip { font-size: 15px; font-weight: 700; background: rgba(30,18,12,.6); padding: 8px 12px; border-radius: 999px; margin-left: auto; white-space: nowrap; }
+.inferior-cam { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 16px; background: linear-gradient(rgba(62,42,34,0), rgba(62,42,34,.96) 26%); display: flex; flex-direction: column; gap: 10px; }
+.ajuda { margin: 0; min-height: 24px; font-size: 17px; font-weight: 700; text-align: center; color: var(--porcelana); }
+.ajuda.ok { color: var(--dourado-claro); }
+.transp { display: flex; flex-direction: column; gap: 2px; }
+.transp label { display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; }
+input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--dourado); }
+.linha-botoes { display: flex; gap: 8px; }
+.linha-botoes button { flex: 1; min-height: 52px; background: rgba(251,245,236,.14); color: #fff; font-size: 16px; font-weight: 700; padding: 0 8px; }
+.disparo-area { display: flex; justify-content: center; align-items: center; padding-top: 2px; }
+#btn-disparo { width: 84px; height: 84px; min-width: 84px; border-radius: 50%; background: var(--porcelana); border: 6px solid var(--dourado); padding: 0; }
+#btn-disparo:active { transform: scale(.94); }
+#contagem { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(30,18,12,.35); font-family: 'Cormorant Garamond', Georgia, serif; font-size: 150px; font-weight: 600; color: var(--porcelana); cursor: pointer; }
+#contagem small { position: absolute; bottom: 120px; font-family: 'Nunito', sans-serif; font-size: 17px; font-weight: 700; }
+#erro-camera { position: absolute; inset: 0; z-index: 4; background: var(--creme); color: var(--texto); display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 24px; }
+#erro-camera h2 { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 34px; line-height: 1.05; color: var(--cafe); }
+#erro-camera p { margin: 0; font-size: 18px; line-height: 1.45; }
+
+/* ---------- Resultado ---------- */
+#t-resultado { padding: 10px 12px 16px; gap: 10px; overflow-y: auto; }
+#t-resultado > * { flex-shrink: 0; }
+.cab { display: flex; align-items: center; gap: 10px; }
+.cab h2 { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1; color: var(--cafe); }
+.cab .voltar { background: var(--porcelana); border: 1px solid var(--borda); color: var(--cafe); padding: 0 14px; font-weight: 800; font-size: 16px; }
+.cab .selo { margin-left: auto; }
+.moldura { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 52vh; margin: 0 auto; border-radius: 26px; overflow: hidden; background: var(--argila); touch-action: none; user-select: none; -webkit-user-select: none; }
+.moldura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#antes { position: absolute; inset: 0; overflow: hidden; }
+#img-antes { transform-origin: 50% 50%; }
+#divisor { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px rgba(62,42,34,.5); }
+#alca { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: var(--dourado); border: 2px solid #fff; color: var(--cafe); font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+.marca { position: absolute; top: 10px; padding: 5px 11px; border-radius: 999px; background: rgba(62,42,34,.7); color: var(--porcelana); font-size: 14px; font-weight: 800; letter-spacing: .04em; }
+.marca.esq { left: 10px; }
+.marca.dir { right: 10px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--argila); padding: 4px; border-radius: 18px; }
+.seg button { background: transparent; color: var(--cafe); font-weight: 800; font-size: 17px; min-height: 50px; border-radius: 14px; }
+.seg button[aria-pressed="true"] { background: var(--cafe); color: var(--porcelana); }
+.rotulo-campo { font-size: 16px; font-weight: 800; color: var(--cafe); display: flex; justify-content: space-between; }
+#bloco-div { display: flex; flex-direction: column; gap: 0; }
+#bloco-div input { height: 44px; }
+#b-ajustar { background: var(--porcelana); color: var(--cafe); border: 2px solid var(--borda); font-weight: 800; font-size: 17px; min-height: 52px; width: 100%; }
+#ajuste { display: flex; flex-direction: column; gap: 8px; }
+.grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grade button { background: var(--porcelana); color: var(--cafe); border: 1px solid var(--borda); font-size: 20px; font-weight: 800; min-height: 52px; }
+.acoes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.acoes .b { min-height: 56px; font-size: 16px; padding: 0 6px; line-height: 1.15; }
+.dica { margin: 0; font-size: 15px; color: var(--texto2); line-height: 1.4; text-align: center; }
+#aviso { position: absolute; left: 16px; right: 16px; bottom: 18px; background: var(--cafe); color: var(--porcelana); padding: 14px 16px; border-radius: 16px; font-size: 16px; font-weight: 700; text-align: center; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- INÍCIO -->
+  <section class="tela ativa" id="t-inicio" aria-label="Início">
+    <div>
+      <span class="selo">Protótipo</span>
+      <h1 style="margin-top:12px">Foto fantasma</h1>
+      <p class="sub">Antes e depois no mesmo ângulo, distância e tamanho.</p>
+    </div>
+    <div class="cartao">
+      <img class="miniatura" id="miniatura" alt="Foto da visita anterior" hidden>
+      <p id="texto-inicio">Carregando...</p>
+    </div>
+    <div class="pilha">
+      <button class="b b-pri" id="b-fotografar">Fotografar agora</button>
+      <button class="b b-sec" id="b-arquivo">Escolher foto do aparelho</button>
+      <button class="b b-sec" id="b-exemplo" hidden>Ver com modelo de exemplo</button>
+      <p class="nota">Tudo fica neste aparelho. Nenhuma foto é enviada para a internet.</p>
+      <button class="b b-perigo" id="b-apagar">Apagar fotos guardadas</button>
+    </div>
+    <input type="file" id="arquivo" accept="image/*" hidden>
+  </section>
+
+  <!-- CÂMERA -->
+  <section class="tela" id="t-camera" aria-label="Fotografar">
+    <div id="camera">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="ov"></canvas>
+      <div id="janela" aria-hidden="true"></div>
+      <div class="topo-cam">
+        <button class="voltar" id="b-voltar-cam">Voltar</button>
+        <span class="chip" id="chip-cam">Sem foto anterior</span>
+      </div>
+      <div id="contagem" hidden></div>
+      <div id="erro-camera" hidden>
+        <h2>Não consegui abrir a câmera</h2>
+        <p id="erro-texto"></p>
+        <button class="b b-pri" id="b-erro-arquivo">Escolher foto do aparelho</button>
+        <button class="b b-sec" id="b-erro-tentar">Tentar a câmera de novo</button>
+        <button class="b b-sec" id="b-erro-voltar">Voltar</button>
+      </div>
+      <div class="inferior-cam">
+        <p class="ajuda" id="ajuda" role="status">Procurando o rosto...</p>
+        <div class="transp">
+          <label for="opac"><span>Transparência da foto anterior</span><span id="opac-valor">45%</span></label>
+          <input type="range" id="opac" min="0" max="100" value="45" step="5">
+        </div>
+        <div class="linha-botoes">
+          <button id="b-modo">Mostrar: foto</button>
+          <button id="b-troca">Trocar câmera</button>
+          <button id="b-timer">Contagem: desligada</button>
+        </div>
+        <div class="disparo-area">
+          <button id="btn-disparo" aria-label="Tirar foto"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section class="tela" id="t-resultado" aria-label="Antes e depois">
+    <div class="cab">
+      <button class="voltar" id="b-voltar-res">Voltar</button>
+      <h2>Antes e depois</h2>
+      <span class="selo" id="selo-exemplo" hidden>Exemplo</span>
+    </div>
+    <div class="moldura" id="moldura">
+      <img id="img-depois" alt="Foto depois">
+      <div id="antes"><img id="img-antes" alt="Foto antes"></div>
+      <div id="divisor"><div id="alca">⇆</div></div>
+      <span class="marca esq" id="marca-antes">ANTES</span>
+      <span class="marca dir" id="marca-depois">DEPOIS</span>
+    </div>
+    <p class="dica" id="sem-antes" hidden>Primeira visita: sem foto anterior. Ao concluir, esta foto vira a base da próxima visita.</p>
+    <div class="seg" id="seg" role="group" aria-label="Como mostrar">
+      <button id="s-dividir" aria-pressed="true">Dividir</button>
+      <button id="s-antes" aria-pressed="false">Antes</button>
+      <button id="s-depois" aria-pressed="false">Depois</button>
+    </div>
+    <div id="bloco-div">
+      <label class="rotulo-campo" for="divisao"><span>Arraste a linha</span><span id="divisao-valor">50%</span></label>
+      <input type="range" id="divisao" min="0" max="100" value="50" step="1">
+    </div>
+    <button id="b-ajustar" aria-expanded="false" aria-controls="ajuste">Ajustar encaixe</button>
+    <div id="ajuste" hidden>
+      <div class="grade">
+        <button data-aj="esq" aria-label="Mover para a esquerda">←</button>
+        <button data-aj="cima" aria-label="Mover para cima">↑</button>
+        <button data-aj="baixo" aria-label="Mover para baixo">↓</button>
+        <button data-aj="dir" aria-label="Mover para a direita">→</button>
+        <button data-aj="rot-" aria-label="Girar para a esquerda">↺</button>
+        <button data-aj="rot+" aria-label="Girar para a direita">↻</button>
+        <button data-aj="zoom-" aria-label="Diminuir zoom">−</button>
+        <button data-aj="zoom+" aria-label="Aumentar zoom">+</button>
+      </div>
+      <button class="b b-sec" id="b-zerar" style="min-height:48px;font-size:16px">Zerar ajuste</button>
+    </div>
+    <div class="acoes">
+      <button class="b b-sec" id="b-outra">Tirar outra</button>
+      <button class="b b-sec" id="b-salvar">Salvar imagem</button>
+      <button class="b b-pri" id="b-concluir">Concluir visita</button>
+    </div>
+  </section>
+
+  <div id="aviso" role="status" hidden></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CHAVE = 'foto-fantasma-base-v1';
+  var $ = function (s) { return document.querySelector(s); };
+
+  var S = {
+    guardada: null, base: null, depois: null, exemplo: false,
+    facing: 'environment', stream: null,
+    linhas: 'foto', opac: 45, timer: false,
+    fd: null, live: null, okCount: 0,
+    tr: { x: 0, y: 0, rot: 0, z: 1 }, pos: 50, modoRes: 'dividir',
+    loopId: null, cancelarContagem: null, R: { x: 0, y: 0, w: 1, h: 1 }
+  };
+
+  // ---------- utilidades ----------
+  function carregar(src) {
+    return new Promise(function (res, rej) {
+      var i = new Image();
+      i.onload = function () { res(i); };
+      i.onerror = function () { rej(new Error('imagem')); };
+      i.src = src;
+    });
+  }
+  // "cover": a imagem preenche a área e corta o excesso, como object-fit: cover
+  function cover(mw, mh, W, H) {
+    var s = Math.max(W / mw, H / mh);
+    return { s: s, ox: (W - mw * s) / 2, oy: (H - mh * s) / 2 };
+  }
+  function dataBR(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function nomeArquivo() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + 'h' + p(d.getMinutes());
+  }
+  function aviso(t) {
+    var a = $('#aviso'); a.textContent = t; a.hidden = false;
+    clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.hidden = true; }, 3200);
+  }
+  function reduzir(img, maxLado) {
+    var k = Math.min(1, maxLado / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function mostrar(id) {
+    if (id !== 'camera') pararCamera();
+    document.querySelectorAll('.tela').forEach(function (t) { t.classList.toggle('ativa', t.id === 't-' + id); });
+    if (id === 'inicio') renderInicio();
+  }
+
+  // ---------- contorno (detecção de bordas local, Sobel em canvas) ----------
+  function calcularContorno(img) {
+    var w = Math.min(360, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    var d = g.getImageData(0, 0, w, h).data, n = w * h, gray = new Float32Array(n), i;
+    for (i = 0; i < n; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    var mag = new Float32Array(n), x, y, p, gx, gy;
+    for (y = 1; y < h - 1; y++) {
+      for (x = 1; x < w - 1; x++) {
+        p = y * w + x;
+        gx = -gray[p - w - 1] + gray[p - w + 1] - 2 * gray[p - 1] + 2 * gray[p + 1] - gray[p + w - 1] + gray[p + w + 1];
+        gy = -gray[p - w - 1] - 2 * gray[p - w] - gray[p - w + 1] + gray[p + w - 1] + 2 * gray[p + w] + gray[p + w + 1];
+        mag[p] = Math.sqrt(gx * gx + gy * gy);
+      }
+    }
+    // limiar: os 10% pixels mais fortes viram traço
+    var hist = new Uint32Array(1500), k;
+    for (i = 0; i < n; i++) hist[Math.min(1499, mag[i] | 0)]++;
+    var alvo = n * 0.10, acum = 0, limiar = 1499;
+    for (k = 1499; k >= 0; k--) { acum += hist[k]; if (acum >= alvo) { limiar = k; break; } }
+    var out = document.createElement('canvas'); out.width = w; out.height = h;
+    var og = out.getContext('2d'), im = og.createImageData(w, h), o = im.data;
+    for (i = 0; i < n; i++) {
+      if (mag[i] >= limiar && limiar > 0) {
+        // dourado claro (#E9CD94), da paleta Estúdio
+        o[i * 4] = 233; o[i * 4 + 1] = 205; o[i * 4 + 2] = 148; o[i * 4 + 3] = 235;
+      }
+    }
+    og.putImageData(im, 0, 0);
+    return out;
+  }
+
+  // ---------- rosto (só se o navegador tiver FaceDetector; sem biblioteca externa) ----------
+  function extrairOlhos(f) {
+    var pts = (f.landmarks || []).filter(function (l) { return l.type === 'eye'; })
+      .reduce(function (a, l) { return a.concat(l.locations || []); }, []);
+    if (!pts.length) return null;
+    return pts.reduce(function (a, p) { return a + p.y; }, 0) / pts.length;
+  }
+  async function medirFoto(el, W, H) {
+    if (!('FaceDetector' in window)) return null;
+    try {
+      var fd = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      var faces = await fd.detect(el);
+      if (!faces.length) return { rosto: false };
+      var bb = faces[0].boundingBox, olhos = extrairOlhos(faces[0]);
+      return { rosto: true, W: W, H: H, cxF: (bb.x + bb.width / 2) / W, wF: bb.width / W, eyeF: olhos == null ? null : olhos / H };
+    } catch (e) { return null; }
+  }
+  async function prepararBase(b) {
+    b.img = await carregar(b.data);
+    b.w = b.img.naturalWidth; b.h = b.img.naturalHeight;
+    b.contorno = calcularContorno(b.img);
+    b.ref = await medirFoto(b.img, b.w, b.h);
+    return b;
+  }
+
+  // ---------- armazenamento local ----------
+  function lerGuardada() { try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } }
+  function guardarBase(data, iso) {
+    try { localStorage.setItem(CHAVE, JSON.stringify({ data: data, date: iso })); return true; }
+    catch (e) { return false; }
+  }
+
+  // ---------- início ----------
+  function renderInicio() {
+    var b = S.base;
+    var box = $('#texto-inicio');
+    box.innerHTML = '';
+    var p = document.createElement('p');
+    var s = document.createElement('small');
+    if (b) {
+      p.textContent = S.exemplo ? 'Modelo de exemplo (pessoa fictícia)' : 'Visita anterior';
+      s.textContent = S.exemplo ? 'Fotos de exemplo, não são de cliente.' : 'Foto de ' + dataBR(b.date);
+      $('#miniatura').src = b.data; $('#miniatura').hidden = false;
+    } else {
+      p.textContent = 'Primeira visita: ainda não há foto anterior.';
+      s.textContent = 'A foto de hoje vira a base da próxima visita.';
+      $('#miniatura').hidden = true;
+    }
+    box.appendChild(p); box.appendChild(s);
+    $('#b-exemplo').hidden = !(window.FOTOS_EXEMPLO && !S.exemplo);
+  }
+
+  // ---------- câmera ----------
+  // Janela de foto 4:5 dentro da tela: mesma proporção da foto salva e da foto anterior
+  function ajustarJanela() {
+    var cam = $('#camera'), W = cam.clientWidth, H = cam.clientHeight;
+    var topo = 56, painel = $('.inferior-cam').offsetHeight;
+    var disponivel = Math.max(120, H - topo - painel - 14);
+    var h = Math.min(disponivel, W * 1.25), w = h * 0.8;
+    if (w > W - 24) { w = W - 24; h = w * 1.25; }
+    var x = (W - w) / 2, y = topo + (disponivel - h) / 2;
+    S.R = { x: x, y: y, w: w, h: h };
+    var j = $('#janela');
+    j.style.left = x + 'px'; j.style.top = y + 'px'; j.style.width = w + 'px'; j.style.height = h + 'px';
+  }
+  async function abrirCamera() {
+    mostrar('camera');
+    $('#erro-camera').hidden = true;
+    S.live = null; S.okCount = 0;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      falhaCamera('Este navegador não abre a câmera aqui. A câmera só funciona em endereço seguro (localhost ou https). Você pode escolher uma foto do aparelho.');
+      renderCamera(); return;
+    }
+    await ligarCamera();
+    renderCamera();
+  }
+  async function ligarCamera() {
+    pararCamera();
+    try {
+      S.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: S.facing }, width: { ideal: 1280 }, height: { ideal: 1920 } },
+        audio: false
+      });
+    } catch (e) {
+      var m;
+      if (e.name === 'NotAllowedError' || e.name === 'SecurityError') m = 'Permissão da câmera negada. Libere a câmera para este site nas configurações do navegador, ou escolha uma foto do aparelho.';
+      else if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') m = 'Não encontrei câmera neste aparelho. Escolha uma foto do aparelho.';
+      else m = 'Não consegui abrir a câmera (' + e.name + '). Escolha uma foto do aparelho.';
+      falhaCamera(m);
+      return false;
+    }
+    var v = $('#video');
+    v.srcObject = S.stream;
+    v.classList.toggle('espelho', S.facing === 'user');
+    try { await v.play(); } catch (e) { /* o autoplay costuma resolver sozinho */ }
+    $('#erro-camera').hidden = true;
+    lacoMedicao();
+    return true;
+  }
+  function falhaCamera(texto) {
+    $('#erro-texto').textContent = texto;
+    $('#erro-camera').hidden = false;
+    $('#btn-disparo').disabled = true;
+  }
+  function pararCamera() {
+    clearTimeout(S.loopId); S.loopId = null;
+    if (S.stream) { S.stream.getTracks().forEach(function (t) { t.stop(); }); }
+    S.stream = null;
+    var v = $('#video'); if (v) v.srcObject = null;
+  }
+  function renderCamera() {
+    ajustarJanela();
+    $('#btn-disparo').disabled = !S.stream;
+    $('#chip-cam').textContent = S.base ? (S.exemplo ? 'Modelo de exemplo' : 'Foto anterior ligada') : 'Sem foto anterior';
+    $('#b-modo').hidden = !S.base;
+    $('#opac').closest('.transp').hidden = !S.base;
+    $('#b-modo').textContent = { foto: 'Mostrar: foto', ambos: 'Foto + contorno', contorno: 'Só contorno' }[S.linhas];
+    $('#b-timer').textContent = S.timer ? 'Contagem: 3 s' : 'Contagem: desligada';
+    $('#opac-valor').textContent = S.opac + '%';
+    desenhar();
+  }
+  function lacoMedicao() {
+    clearTimeout(S.loopId);
+    var tick = async function () {
+      if (!S.stream || !$('#t-camera').classList.contains('ativa')) return;
+      await medirAoVivo();
+      desenhar();
+      S.loopId = setTimeout(tick, 350);
+    };
+    if (!('FaceDetector' in window)) { desenhar(); return; }
+    tick();
+  }
+  async function medirAoVivo() {
+    var v = $('#video');
+    if (!('FaceDetector' in window) || v.readyState < 2 || !v.videoWidth) return;
+    try {
+      if (!S.fd) S.fd = new FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      var faces = await S.fd.detect(v);
+      if (!faces.length) { S.live = null; S.okCount = 0; return; }
+      var bb = faces[0].boundingBox;
+      S.live = { cxV: bb.x + bb.width / 2, wV: bb.width, eyeV: extrairOlhos(faces[0]), vw: v.videoWidth, vh: v.videoHeight };
+    } catch (e) { S.live = null; }
+  }
+
+  // Desenha a foto anterior (transparente), o contorno e as linhas de ajuda dentro da janela 4:5
+  function desenhar() {
+    var cam = $('#camera');
+    if (!cam.clientWidth) return;
+    var ov = $('#ov'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var CW = cam.clientWidth, CH = cam.clientHeight;
+    if (ov.width !== Math.round(CW * dpr) || ov.height !== Math.round(CH * dpr)) {
+      ov.width = Math.round(CW * dpr); ov.height = Math.round(CH * dpr);
+    }
+    var g = ov.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, CW, CH);
+    var R = S.R, W = R.w, H = R.h;
+    g.save();
+    g.beginPath(); g.rect(R.x, R.y, W, H); g.clip();
+    g.translate(R.x, R.y);
+    g.setLineDash([]);
+    var b = S.base, m = null;
+    if (b && b.img) {
+      m = cover(b.w, b.h, W, H);
+      if (S.linhas !== 'contorno') {
+        g.globalAlpha = S.opac / 100;
+        g.drawImage(b.img, m.ox, m.oy, b.w * m.s, b.h * m.s);
+      }
+      if (S.linhas !== 'foto') {
+        g.globalAlpha = 0.9;
+        g.drawImage(b.contorno, m.ox, m.oy, b.w * m.s, b.h * m.s);
+      }
+      g.globalAlpha = 1;
+      if (b.ref && b.ref.rosto) {
+        g.strokeStyle = 'rgba(233,205,148,.9)'; g.lineWidth = 1.5; g.setLineDash([6, 5]);
+        var rx = m.ox + b.ref.cxF * b.w * m.s;
+        g.beginPath(); g.moveTo(rx, 0); g.lineTo(rx, H); g.stroke();
+        if (b.ref.eyeF != null) {
+          var ry = m.oy + b.ref.eyeF * b.h * m.s;
+          g.beginPath(); g.moveTo(0, ry); g.lineTo(W, ry); g.stroke();
+        }
+        g.setLineDash([]);
+      }
+    }
+    g.restore();
+    var ajuda = avaliarEncaixe(W, H, m), el = $('#ajuda');
+    el.textContent = ajuda.msg; el.classList.toggle('ok', ajuda.ok);
+  }
+
+  function avaliarEncaixe(W, H, m) {
+    var b = S.base;
+    if (!b) return { ok: false, msg: 'Sem foto anterior: fotografe normalmente.' };
+    if (!('FaceDetector' in window) || !b.ref) return { ok: false, msg: 'Encaixe os olhos no contorno.' };
+    if (!b.ref.rosto) return { ok: false, msg: 'Não achei o rosto na foto anterior. Encaixe os olhos no contorno.' };
+    var L = S.live;
+    if (!L) return { ok: false, msg: 'Procurando o rosto da cliente...' };
+    var mv = cover(L.vw, L.vh, W, H);
+    var x = mv.ox + L.cxV * mv.s;
+    if (S.facing === 'user') x = W - x;
+    var ws = L.wV * mv.s;
+    var ey = L.eyeV == null ? null : mv.oy + L.eyeV * mv.s;
+    var rx = m.ox + b.ref.cxF * b.w * m.s, rw = b.ref.wF * b.w * m.s;
+    var ry = b.ref.eyeF == null ? null : m.oy + b.ref.eyeF * b.h * m.s;
+    var dx = (x - rx) / W, dz = ws / rw - 1, dy = (ey != null && ry != null) ? (ey - ry) / H : null;
+    if (dx > 0.025) return bloq('Rosto à direita da linha do centro: mova o celular um pouco para a direita.');
+    if (dx < -0.025) return bloq('Rosto à esquerda da linha do centro: mova o celular um pouco para a esquerda.');
+    if (dz > 0.06) return bloq('Rosto maior que na foto anterior: afaste o celular.');
+    if (dz < -0.06) return bloq('Rosto menor que na foto anterior: aproxime o celular.');
+    if (dy == null) return bloq('Centro e tamanho batendo. Os olhos não foram medidos nesta câmera.');
+    if (dy > 0.02) return bloq('Rosto abaixo da linha dos olhos: baixe um pouco o celular.');
+    if (dy < -0.02) return bloq('Rosto acima da linha dos olhos: suba um pouco o celular.');
+    S.okCount++;
+    if (S.okCount >= 3) return { ok: true, msg: 'Encaixou: olhos e centro na linha.' };
+    return { ok: false, msg: 'Quase lá. Segure o celular assim.' };
+    function bloq(t) { S.okCount = 0; return { ok: false, msg: t }; }
+  }
+
+  // Foto tirada = exatamente o recorte da janela 4:5 (o que está dentro da linha dourada)
+  function capturar() {
+    var v = $('#video'), R = S.R;
+    var m = cover(v.videoWidth, v.videoHeight, R.w, R.h);
+    var sx = -m.ox / m.s, sy = -m.oy / m.s, sw = R.w / m.s, sh = R.h / m.s;
+    var k = Math.min(1, 1080 / Math.max(sw, sh));
+    var c = document.createElement('canvas');
+    c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    var g = c.getContext('2d');
+    if (S.facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
+    g.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+
+  function contagem(n) {
+    return new Promise(function (res) {
+      var el = $('#contagem'), k = n, t;
+      el.innerHTML = ''; el.hidden = false;
+      var num = document.createElement('span'); num.textContent = k; el.appendChild(num);
+      var dica = document.createElement('small'); dica.textContent = 'toque para cancelar'; el.appendChild(dica);
+      function fim(ok) { clearInterval(t); el.hidden = true; el.onclick = null; S.cancelarContagem = null; res(ok); }
+      el.onclick = function () { fim(false); };
+      t = setInterval(function () {
+        k--;
+        if (k <= 0) { fim(true); return; }
+        num.textContent = k;
+      }, 1000);
+      S.cancelarContagem = function () { fim(false); };
+    });
+  }
+
+  async function disparar() {
+    if (!S.stream || !$('#video').videoWidth) { aviso('A câmera ainda está abrindo. Tente de novo.'); return; }
+    if (S.timer) { var ok = await contagem(3); if (!ok) return; }
+    if (!S.stream) return;
+    var data = capturar();
+    var img = await carregar(data);
+    pararCamera();
+    abrirResultado({ data: data, w: img.naturalWidth, h: img.naturalHeight });
+  }
+
+  // ---------- resultado ----------
+  function abrirResultado(depois) {
+    S.depois = depois;
+    S.tr = { x: 0, y: 0, rot: 0, z: 1 };
+    S.pos = 50;
+    S.modoRes = S.base ? 'dividir' : 'depois';
+    $('#img-depois').src = depois.data;
+    var temAntes = !!S.base;
+    $('#img-antes').src = temAntes ? S.base.data : '';
+    $('#antes').hidden = !temAntes;
+    $('#divisor').hidden = !temAntes;
+    $('#marca-antes').hidden = !temAntes;
+    $('#marca-depois').hidden = !temAntes;
+    $('#seg').hidden = !temAntes;
+    $('#bloco-div').hidden = !temAntes;
+    $('#b-ajustar').hidden = !temAntes;
+    $('#ajuste').hidden = true;
+    $('#b-ajustar').setAttribute('aria-expanded', 'false');
+    $('#b-ajustar').textContent = 'Ajustar encaixe';
+    $('#selo-exemplo').hidden = !(temAntes && S.exemplo);
+    $('#sem-antes').hidden = temAntes;
+    $('#divisao').value = 50;
+    aplicarRes();
+    mostrar('resultado');
+    $('#t-resultado').scrollTop = 0;
+  }
+  function aplicarRes() {
+    var pos = S.pos, ant = $('#antes'), div = $('#divisor');
+    if (S.modoRes === 'dividir') {
+      ant.style.clipPath = 'inset(0 ' + (100 - pos) + '% 0 0)';
+      div.hidden = false; div.style.left = pos + '%';
+    } else if (S.modoRes === 'antes') {
+      ant.style.clipPath = 'inset(0 0 0 0)'; div.hidden = true;
+    } else {
+      ant.style.clipPath = 'inset(0 100% 0 0)'; div.hidden = true;
+    }
+    $('#img-antes').style.transform = 'translate(' + S.tr.x + '%, ' + S.tr.y + '%) rotate(' + S.tr.rot + 'deg) scale(' + S.tr.z + ')';
+    $('#s-dividir').setAttribute('aria-pressed', S.modoRes === 'dividir');
+    $('#s-antes').setAttribute('aria-pressed', S.modoRes === 'antes');
+    $('#s-depois').setAttribute('aria-pressed', S.modoRes === 'depois');
+    $('#bloco-div').hidden = !(S.base && S.modoRes === 'dividir');
+    $('#divisao-valor').textContent = pos + '%';
+    $('#marca-antes').style.opacity = S.modoRes === 'depois' ? '0' : '1';
+    $('#marca-depois').style.opacity = S.modoRes === 'antes' ? '0' : '1';
+  }
+  function ajustar(acao) {
+    var t = S.tr;
+    if (acao === 'esq') t.x -= 1;
+    if (acao === 'dir') t.x += 1;
+    if (acao === 'cima') t.y -= 1;
+    if (acao === 'baixo') t.y += 1;
+    if (acao === 'rot-') t.rot -= 1;
+    if (acao === 'rot+') t.rot += 1;
+    if (acao === 'zoom-') t.z = Math.max(0.6, +(t.z - 0.02).toFixed(2));
+    if (acao === 'zoom+') t.z = Math.min(2.5, +(t.z + 0.02).toFixed(2));
+    aplicarRes();
+  }
+
+  function salvarImagem() {
+    var d = S.depois, temAntes = !!S.base;
+    var P = 540, paineis = temAntes ? 2 : 1, W = P * paineis;
+    var ph = Math.round(P * d.h / d.w), cab = 110, rod = 130, H = cab + ph + rod;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d');
+    g.fillStyle = '#F3E6D6'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#3E2A22'; g.textAlign = 'center';
+    g.font = '800 40px Nunito, Arial, sans-serif';
+    if (temAntes) { g.fillText('ANTES', P / 2, 72); g.fillText('DEPOIS', P * 1.5, 72); }
+    else g.fillText('DEPOIS', P / 2, 72);
+    var y0 = cab, pDepois = temAntes ? P : 0;
+    carregar(d.data).then(function (im) {
+      var m = cover(d.w, d.h, P, ph);
+      g.save(); g.beginPath(); g.rect(pDepois, y0, P, ph); g.clip();
+      g.drawImage(im, pDepois + m.ox, y0 + m.oy, d.w * m.s, d.h * m.s);
+      g.restore();
+      if (temAntes) {
+        var ant = S.base, mA = cover(ant.w, ant.h, P, ph), tr = S.tr;
+        g.save(); g.beginPath(); g.rect(0, y0, P, ph); g.clip();
+        g.translate(P / 2 + tr.x * P / 100, y0 + ph / 2 + tr.y * ph / 100);
+        g.rotate(tr.rot * Math.PI / 180);
+        g.scale(tr.z, tr.z);
+        g.drawImage(ant.img, -ant.w * mA.s / 2, -ant.h * mA.s / 2, ant.w * mA.s, ant.h * mA.s);
+        g.restore();
+      }
+      g.fillStyle = '#3E2A22'; g.font = '700 30px Nunito, Arial, sans-serif';
+      var agora = new Date();
+      g.fillText('Data: ' + agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), W / 2, y0 + ph + 56);
+      g.font = '600 24px Nunito, Arial, sans-serif'; g.fillStyle = '#6B4A3C';
+      g.fillText(S.exemplo ? 'Modelo de exemplo (pessoa fictícia)' : 'Antes e depois, mesmo ângulo', W / 2, y0 + ph + 100);
+      c.toBlob(function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'antes-depois_' + nomeArquivo() + '.jpg';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        aviso('Imagem salva. Confira a pasta de downloads.');
+      }, 'image/jpeg', 0.92);
+    }).catch(function () { aviso('Não consegui montar a imagem. Tente de novo.'); });
+  }
+
+  function sairExemplo() {
+    if (S.exemplo) { S.exemplo = false; S.base = S.guardada; }
+  }
+
+  async function concluirVisita() {
+    if (!S.depois) return mostrar('inicio');
+    if (S.exemplo) {
+      sairExemplo();
+      aviso('Modelo de exemplo: nada foi guardado.');
+      return mostrar('inicio');
+    }
+    var iso = new Date().toISOString();
+    if (!guardarBase(S.depois.data, iso)) { aviso('Sem espaço para guardar a foto neste navegador.'); return; }
+    S.guardada = await prepararBase({ data: S.depois.data, date: iso });
+    S.base = S.guardada; S.depois = null;
+    aviso('Pronto. Esta foto é a base da próxima visita.');
+    mostrar('inicio');
+  }
+
+  async function usarArquivo(file) {
+    var leitor = new FileReader();
+    leitor.onload = async function () {
+      try {
+        var img = await carregar(leitor.result);
+        var data = reduzir(img, 1080).toDataURL('image/jpeg', 0.9);
+        var im2 = await carregar(data);
+        abrirResultado({ data: data, w: im2.naturalWidth, h: im2.naturalHeight });
+      } catch (e) { aviso('Esse arquivo não é uma imagem que eu consiga abrir.'); }
+    };
+    leitor.readAsDataURL(file);
+  }
+
+  async function usarExemplo() {
+    if (!window.FOTOS_EXEMPLO) { aviso('Modelo de exemplo não encontrado nesta pasta.'); return; }
+    S.exemplo = true;
+    S.base = await prepararBase({ data: window.FOTOS_EXEMPLO.antes, date: new Date().toISOString() });
+    abrirCamera();
+  }
+
+  // ---------- eventos ----------
+  function ligarEventos() {
+    $('#b-fotografar').onclick = function () { abrirCamera(); };
+    $('#b-arquivo').onclick = function () { $('#arquivo').click(); };
+    $('#arquivo').onchange = function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) usarArquivo(f); };
+    $('#b-exemplo').onclick = function () { usarExemplo(); };
+    var apagarPronto = false, apagarT;
+    $('#b-apagar').onclick = function () {
+      var b = $('#b-apagar');
+      if (!apagarPronto) {
+        apagarPronto = true; b.textContent = 'Toque de novo para apagar';
+        clearTimeout(apagarT); apagarT = setTimeout(function () { apagarPronto = false; b.textContent = 'Apagar fotos guardadas'; }, 4000);
+        return;
+      }
+      apagarPronto = false; b.textContent = 'Apagar fotos guardadas';
+      try { localStorage.removeItem(CHAVE); } catch (e) { /* nada a apagar */ }
+      S.guardada = null; S.base = null; S.depois = null; S.exemplo = false;
+      renderInicio(); aviso('Fotos apagadas deste aparelho.');
+    };
+
+    $('#b-voltar-cam').onclick = function () { pararCamera(); sairExemplo(); mostrar('inicio'); };
+    $('#b-erro-voltar').onclick = function () { pararCamera(); sairExemplo(); mostrar('inicio'); };
+    $('#b-erro-tentar').onclick = function () { abrirCamera(); };
+    $('#b-erro-arquivo').onclick = function () { $('#arquivo').click(); };
+    $('#opac').oninput = function (e) { S.opac = +e.target.value; $('#opac-valor').textContent = S.opac + '%'; desenhar(); };
+    $('#b-modo').onclick = function () {
+      S.linhas = { foto: 'ambos', ambos: 'contorno', contorno: 'foto' }[S.linhas];
+      renderCamera();
+    };
+    $('#b-timer').onclick = function () { S.timer = !S.timer; renderCamera(); };
+    $('#b-troca').onclick = async function () {
+      S.facing = S.facing === 'user' ? 'environment' : 'user';
+      S.live = null; S.okCount = 0;
+      if (await ligarCamera()) renderCamera();
+    };
+    $('#btn-disparo').onclick = function () { disparar(); };
+    $('#contagem').addEventListener('click', function () { if (S.cancelarContagem) S.cancelarContagem(); });
+    window.addEventListener('resize', function () { if ($('#t-camera').classList.contains('ativa')) renderCamera(); });
+
+    $('#b-voltar-res').onclick = function () { S.depois = null; sairExemplo(); mostrar('inicio'); };
+    $('#s-dividir').onclick = function () { S.modoRes = 'dividir'; aplicarRes(); };
+    $('#s-antes').onclick = function () { S.modoRes = 'antes'; aplicarRes(); };
+    $('#s-depois').onclick = function () { S.modoRes = 'depois'; aplicarRes(); };
+    $('#divisao').oninput = function (e) { S.pos = +e.target.value; aplicarRes(); };
+    $('#moldura').addEventListener('click', function (e) {
+      if (!S.base || S.modoRes === 'dividir' || e.target.id === 'alca') return;
+      S.modoRes = S.modoRes === 'antes' ? 'depois' : 'antes'; aplicarRes();
+    });
+    $('#b-ajustar').onclick = function () {
+      var aberto = $('#ajuste').hidden;
+      $('#ajuste').hidden = !aberto;
+      $('#b-ajustar').setAttribute('aria-expanded', String(aberto));
+      $('#b-ajustar').textContent = aberto ? 'Fechar ajuste' : 'Ajustar encaixe';
+    };
+    document.querySelectorAll('[data-aj]').forEach(function (b) {
+      b.onclick = function () { ajustar(b.getAttribute('data-aj')); };
+    });
+    $('#b-zerar').onclick = function () { S.tr = { x: 0, y: 0, rot: 0, z: 1 }; aplicarRes(); };
+    $('#b-outra').onclick = function () { abrirCamera(); };
+    $('#b-salvar').onclick = function () { salvarImagem(); };
+    $('#b-concluir').onclick = function () { concluirVisita(); };
+  }
+
+  // ---------- início do app ----------
+  async function iniciar() {
+    ligarEventos();
+    var s = document.createElement('script');
+    s.src = 'exemplo/exemplo-dados.js';
+    s.onerror = function () { window.FOTOS_EXEMPLO = undefined; renderInicio(); };
+    s.onload = function () { renderInicio(); };
+    document.head.appendChild(s);
+    var g = lerGuardada();
+    if (g && g.data) {
+      try { S.guardada = await prepararBase({ data: g.data, date: g.date }); } catch (e) { S.guardada = null; }
+    }
+    S.base = S.guardada;
+    renderInicio();
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>
